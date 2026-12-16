@@ -101,10 +101,15 @@ jobs:
             both) attrs=(.#roc .#roc-safe) ;;
             *) attrs=(".#$PACKAGES") ;;
           esac
-          nix build "${attrs[@]}" \
-            --override-input roc-src "github:roc-lang/roc/$SHA?dir=src" \
-            --no-write-lock-file --no-link --print-out-paths \
-            | tee out-paths
+          # One compiler at a time: building both at once ran the 16 GB
+          # ubuntu-24.04-arm runner out of memory and the job was killed.
+          : > out-paths
+          for attr in "${attrs[@]}"; do
+            nix build "$attr" \
+              --override-input roc-src "github:roc-lang/roc/$SHA?dir=src" \
+              --no-write-lock-file --no-link --print-out-paths \
+              | tee -a out-paths
+          done
 
       # Catches a build that picked up the wrong revision before it is pushed.
       - name: Check the version
